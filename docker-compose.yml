@@ -1,0 +1,19 @@
+services:
+  midas:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes: ["midas-data:/data"]
+    stop_grace_period: 20s
+    mem_limit: 700m
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
+    ports: ["127.0.0.1:8090:8090"]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    profiles: ["server"]
+    environment: ["MIDAS_DOMAIN=${MIDAS_DOMAIN:-localhost}"]
+    command: caddy reverse-proxy --from ${MIDAS_DOMAIN:-localhost} --to midas:8090
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy-data:/data"]
+volumes: {midas-data: {}, caddy-data: {}}

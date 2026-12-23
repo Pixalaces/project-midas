@@ -1,0 +1,179 @@
+{
+ "strategy": "B",
+ "dataset": "ba504d0a8e3f6ea8",
+ "variants_tried": 18,
+ "folds": [
+  {
+   "params": {
+    "ret_atr": 1.0,
+    "stop": 2.5,
+    "target": 4.5
+   },
+   "train_r": -0.289,
+   "test_r": -0.477,
+   "test_trades": 5
+  },
+  {
+   "params": {
+    "ret_atr": 1.0,
+    "stop": 2.5,
+    "target": 4.5
+   },
+   "train_r": -0.347,
+   "test_r": -0.224,
+   "test_trades": 16
+  },
+  {
+   "params": {
+    "ret_atr": 2.0,
+    "stop": 2.5,
+    "target": 4.5
+   },
+   "train_r": -0.138,
+   "test_r": -0.502,
+   "test_trades": 2
+  },
+  {
+   "params": {
+    "ret_atr": 1.5,
+    "stop": 1.5,
+    "target": 3.0
+   },
+   "train_r": -0.023,
+   "test_r": -1.04,
+   "test_trades": 1
+  }
+ ],
+ "oos_trades": 24,
+ "oos_avg_r": -0.3336318327756563,
+ "oos_net": -161.5434824167718,
+ "best": {
+  "ret_atr": 2.0,
+  "stop": 2.5,
+  "target": 4.5
+ },
+ "best_dev_avg_r": -0.07852904123343217,
+ "status": "rejected",
+ "why": "lost money out of sample in walk-forward; the holdout was left unopened",
+ "id": "B-b85180"
+}
+{
+ "strategy": "C",
+ "dataset": "ba504d0a8e3f6ea8",
+ "variants_tried": 12,
+ "folds": [
+  {
+   "params": {
+    "look": 48,
+    "stop": 1.0,
+    "target": 5.0
+   },
+   "train_r": -0.026,
+   "test_r": -0.774,
+   "test_trades": 3
+  },
+  {
+   "params": {
+    "look": 48,
+    "stop": 2.0,
+    "target": 5.0
+   },
+   "train_r": -0.177,
+   "test_r": -0.525,
+   "test_trades": 9
+  },
+  {
+   "params": {
+    "look": 24,
+    "stop": 2.0,
+    "target": 5.0
+   },
+   "train_r": -0.254,
+   "test_r": -0.704,
+   "test_trades": 8
+  },
+  {
+   "params": {
+    "look": 24,
+    "stop": 2.0,
+    "target": 5.0
+   },
+   "train_r": -0.363,
+   "test_r": -0.243,
+   "test_trades": 4
+  }
+ ],
+ "oos_trades": 24,
+ "oos_avg_r": -0.5688416921259111,
+ "oos_net": -267.15237112035555,
+ "best": {
+  "look": 96,
+  "stop": 1.0,
+  "target": 3.0
+ },
+ "best_dev_avg_r": -0.3315300403660653,
+ "status": "rejected",
+ "why": "lost money out of sample in walk-forward; the holdout was left unopened",
+ "id": "C-006f06"
+}
+{
+ "strategy": "D",
+ "dataset": "ba504d0a8e3f6ea8",
+ "variants_tried": 18,
+ "folds": [
+  null,
+  null,
+  {
+   "params": {
+    "k": 2.2,
+    "rsi": 35.0,
+    "stop": 1.5
+   },
+   "train_r": -0.719,
+   "test_r": -1.024,
+   "test_trades": 1
+  },
+  {
+   "params": {
+    "k": 2.2,
+    "rsi": 35.0,
+    "stop": 1.5
+   },
+   "train_r": -0.753,
+   "test_r": -0.994,
+   "test_trades": 2
+  }
+ ],
+ "oos_trades": 3,
+ "oos_avg_r": -1.004190160500822,
+ "oos_net": -34.84346252314887,
+ "best": {
+  "k": 2.2,
+  "rsi": 25.0,
+  "stop": 1.5
+ },
+ "best_dev_avg_r": -0.3639587496064859,
+ "status": "rejected",
+ "why": "lost money out of sample in walk-forward; the holdout was left unopened",
+ "id": "D-74e3c2"
+}
+{
+ "strategy": "G",
+ "dataset": "ba504d0a8e3f6ea8",
+ "variants_tried": 8,
+ "folds": [
+  null,
+  null,
+  null,
+  null
+ ],
+ "oos_trades": 0,
+ "oos_avg_r": null,
+ "oos_net": 0,
+ "status": "rejected",
+ "why": "no variant made 8 trades"
+}
+
+real	1m45.411s
+user	1m44.654s
+sys	0m0.495s
