@@ -76,6 +76,10 @@ class Engine:
             p = s.pf[st.pid] = Portfolio(st.pid, st.name, cfg.start_cash)
             d = db.get("pf:" + st.pid)
             if d: p.restore(d)
+        s.risk = None
+        if cfg.v3:
+            from .v3.shared import attach
+            attach(s, db)
         s.bench = [Benchmark(r) for r in "ABCDE"] if benchmarks else []
         for b in s.bench:
             d = db.get("bench:" + b.id)
@@ -235,6 +239,8 @@ class Engine:
             s.broker.buy(pf, p, notional, ticket, now)
             pf.entries.append(now)
             s.counts["approved"] += 1
+            if s.risk: s.shared.offer(st, p, m, votes, now)
+        if s.risk: p.snapshot = s.shared.snapshot(m, pf, p, now)
         s.lat["decide"].add((time.perf_counter() - t0) * 1000)
         s.counts["proposals"] += 1
         codes = [c for c, _ in vetoes]
@@ -267,6 +273,7 @@ class Engine:
     # ---------------------------------------------------------------- fills
     def _fill(s, o, f, now):
         pf = o["pf"]; s.dirty.add(pf.id)
+        if s.risk and pf is s.shared.pf: s.shared.on_fill(o, f, now)
         if o["side"] == "buy":
             p = o["prop"]
             if f is None:
@@ -313,7 +320,7 @@ class Engine:
         return sorted(r, key=lambda x: -x["net"])
 
     def totals(s):
-        p = [x.stats() for x in s.pf.values() if x.id != "Z"]
+        p = [x.stats() for x in s.pf.values() if x.id not in ("Z", "S")]
         n = sum(x["trades"] for x in p); w = sum(x["wins"] for x in p)
         gl = sum(s.pf[x["id"]].gross_loss for x in p); gw = sum(s.pf[x["id"]].gross_win for x in p)
         return dict(balance=sum(x["equity"] for x in p), start=sum(s.pf[x["id"]].start for x in p), net=sum(x["net"] for x in p), realised=sum(x["realised"] for x in p),

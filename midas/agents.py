@@ -17,6 +17,13 @@ def tradeable(sym):
     return sym.endswith("USDT") and sym.isascii() and b not in STABLE and not any(b.endswith(x) and len(b) > 5 for x in ("UP", "DOWN", "BULL", "BEAR"))
 
 
+# US shares and funds seen as Binance bStocks. An explicit list, because ARB and SHIB also end in B.
+SHARES = set("AAPL ABNB ADBE AGPU ALAB AMAT AMC AMD AMZN ANT AOI APP ARM ASML AVGO BABA COIN COST CRCL CRWV DELL DIS GME GOOGL HOOD IBM INTC IREN JPM KO LLY MCD META MRVL MSFT MSTR MU NFLX NVDA ORCL PLTR PYPL QQQ RDDT SBUX SMCI SNDK SOXL SPCX SPY TQQQ TSLA TSM UBER UNH V WMT XOM".split())
+
+
+def tokenised(sym): return sym[-5:] == "BUSDT" and sym[:-5] in SHARES
+
+
 def pct(x, d=2): return "n/a" if x is None else f"{x * 100:+.{d}f}%"
 
 
@@ -184,7 +191,7 @@ class Skeptic:
     def size(s, pf, p):
         """Largest order that loses no more than risk_per_trade at the stop, costs included, within cash and position caps."""
         c = s.cfg
-        by_risk = pf.eq * c.risk_per_trade / (p.risk_bps / 1e4)
+        by_risk = pf.eq * c.risk_per_trade / ((p.risk_bps + (c.stop_slip_bps if c.v3 else 0)) / 1e4)
         cash = pf.cash - s.e.broker.pending_notional(pf) * (1 + c.taker_fee_bps / 1e4)
         return max(0.0, min(by_risk, pf.eq * c.max_position_pct, cash / (1 + c.taker_fee_bps / 1e4) * 0.999))
 
@@ -215,6 +222,7 @@ class Skeptic:
         if m.real_book and m.depth_ema and m.depth_usd < 0.35 * m.depth_ema: add("LIQUIDITY_TRAP", f"bid depth is {m.depth_usd / m.depth_ema:.0%} of normal")
         if m.real_book and m.flow and m.imb_ema < -0.5: add("BOOK_AGAINST", f"book imbalance {m.imb_ema:+.2f}")
         if st.id == "E" and not p.evidence.get("confirmed"): add("UNVERIFIED_NEWS", "single unofficial source")
+        if c.v3 and getattr(news, "http", None) is not None and not any(x["last"] and now - x["last"] < 900_000 for x in news.src.values()): add("NEWS_BLIND", "no news source has answered in 15 minutes, so bad news could be missed")
         bad = news.bearish(m.sym, now)
         if bad: add("NEGATIVE_NEWS", f"{bad['source']}: {bad['title'][:80]}")
         if senti.manipulation(m): add("MANIPULATION_RISK", senti.manipulation(m))
@@ -222,7 +230,15 @@ class Skeptic:
         if len(pf.pos) + s.e.broker.n_pending(pf) >= c.max_positions: add("MAX_POSITIONS", f"{c.max_positions} positions open")
         pf.entries = [t for t in pf.entries if now - t < 3_600_000]
         if len(pf.entries) >= st.max_hour: add("OVERTRADING", f"{st.max_hour} entries in the last hour")
-        if not v and pf.pos:
+        if c.v3:
+            if tokenised(m.sym): add("TOKENISED_SHARE", "tokenised shares are kept out of the crypto accounts")
+            held = set(pf.pos) | {k for k, l in s.e.broker.pending.items() if any(o["pf"] is pf and o["side"] == "buy" for o in l)}
+            r = m.returns(); n = 0
+            for k in held - {p.symbol}:         # filled AND unfilled; an unknown correlation counts as correlated
+                x = correlation(r, s.e.markets[k].returns()) if k in s.e.markets else None
+                n += x is None or x > c.corr_limit
+            if n >= c.max_correlated: add("CORRELATED", f"{n} open or pending positions move with it")
+        elif not v and pf.pos:
             r = m.returns()
             n = sum(1 for k in pf.pos if k in s.e.markets and (correlation(r, s.e.markets[k].returns()) or 0) > c.corr_limit)
             if n >= c.max_correlated: add("CORRELATED", f"{n} open positions move with it")
