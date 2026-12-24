@@ -46,6 +46,7 @@ class Config:
     keep_bars_days: int = 120
     intel: int = 1                  # 0 switches off news/sentiment polling (used by tests)
     v3: int = 0                     # 1 = MIDAS V3 risk fixes and shared account. 0 = the original system, unchanged
+    v3_paused: str = ""             # strategies the shared account no longer takes NEW trades from, e.g. "B,C,F". Open trades finish normally
     stop_slip_bps: float = 10.0     # V3 only: allowance for a stop filling worse than its price
     # --- optional AI layer (research only, never on the fast path)
     llm_model: str = "claude-haiku-5-5"

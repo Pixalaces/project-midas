@@ -1,5 +1,6 @@
 """One realistic client-style account that all strategies compete for, plus the fuller record of every idea."""
 import copy
+import time
 
 from ..agents import tokenised
 from ..broker import Portfolio
@@ -18,6 +19,8 @@ class Shared:
         s.risk.recover()                    # simulated orders in flight do not survive a restart
         held = {p.proposal for p in s.pf.pos.values()}
         for i in set(s.risk.exposure()) - held: s.risk.event("reconcile:" + i, i, "close")
+        was = db.get("v3_paused") or []
+        if (was[-1][1] if was else "") != e.cfg.v3_paused: db.set("v3_paused", was + [[time.time() * 1000, e.cfg.v3_paused]])       # dated, so results before and after are never mixed up
         s.unreconciled = [i for i in held if i not in s.risk.exposure()]
         s.refused, s.taken = (db.get("v3_counts") or ({}, {})); s.k = 0; s.maker = MakerStudy(db); db.run("create index if not exists i_as on assessments(proposal)")
 
@@ -25,6 +28,10 @@ class Shared:
         """Every idea is judged afresh for the shared account, whatever the strategy's own account did. First come, first served."""
         e, pf = s.e, s.pf
         q = copy.copy(p); q.id = "S" + p.id; n = e.skeptic.size(pf, q)
+        if st.pid in e.cfg.v3_paused.split(","):
+            s.refused["STRATEGY_PAUSED"] = s.refused.get("STRATEGY_PAUSED", 0) + 1
+            if approved and n: s.maker.add(q.id, m, n, now)
+            return
         got = False; t, v = e.skeptic.review(q, pf, st, m, n, now, e.news, e.sentiment); codes = [c for c, _ in v]
         if not v and s.e.chief.decide(q, votes, v)[0] != "BUY": codes = ["CHIEF_SKIP"]
         elif not v:

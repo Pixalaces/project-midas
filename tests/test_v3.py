@@ -257,3 +257,8 @@ def test_live_signal_matches_research():
     for r in z.iloc[::9].to_dict("records"):
         k = {y: [(int(q["t"][i]) * 1000, *(float(q[c][i]) for c in "ohlcv")) for i in range(max(0, e - 1600), e)] for y, q in A.items() for e in [np.searchsorted(q["close_t"], r["t"], "right")]}; f = features(k, int(r["t"]) * 1000)
         for c in V.FEAT: assert r[c] != r[c] or f[c] == pytest.approx(r[c], rel=1e-4, abs=1e-5), c
+
+
+def test_paused_strategy_keeps_trading_alone_but_not_in_the_shared_account():
+    e = desk(1, ("NEARUSDT",), [Consensus(), Momentum()]); e.cfg.v3_paused = "F"; assert fire(e, "NEARUSDT", "F") == [] and e.broker.n_pending(e.pf["F"]) == 1 and e.broker.n_pending(e.pf["S"]) == 0
+    assert e.shared.refused == {"STRATEGY_PAUSED": 1} and not e.risk.exposure(); fire(e, "NEARUSDT", "B"); assert e.broker.n_pending(e.pf["S"]) == 1
