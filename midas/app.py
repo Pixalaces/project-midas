@@ -71,7 +71,12 @@ class App:
             jobs = [s.ticker(), s.flusher(), s.heartbeat(), srv.broadcast(), s.tg.loop(), f.start()]
             if s.cfg.intel: jobs += [news.loop(f.now, s.llm), senti.loop(lambda: f.deep), senti.liquidations()]
             else: news.status = senti.status = "switched off"
-            if e.trend: jobs.append(s.daily_closes())
+            e.futures = None
+            if e.trend:
+                jobs.append(s.daily_closes())
+                if s.cfg.intel:
+                    from .v3.futures import Desk
+                    e.futures = Desk(e, http, f.get); jobs.append(e.futures.loop(f.now))
             tasks = [asyncio.create_task(s.guard(j)) for j in jobs]
             await s.exit.wait()
             for t in tasks: t.cancel()

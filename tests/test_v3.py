@@ -192,3 +192,68 @@ def test_backup_is_verified_and_never_overwritten(tmp_path):
     f = str(tmp_path / "live.db"); d = DB(f); d.put("equity", run="x", ts=1, portfolio="A", equity=1, cash=1, dd=0); d.close(); a = before_v3(f); assert a["ok"] and a["path"]
     d = DB(f); d.put("equity", run="x", ts=2, portfolio="A", equity=1, cash=1, dd=0); d.close(); b = before_v3(f); assert b["sha256"] == a["sha256"]
     open(tmp_path / "bad.db", "w").write("not a database" * 100); assert not before_v3(str(tmp_path / "bad.db"))["ok"]
+
+
+# ---- 4-hour signal and paper futures
+def fut(size=1.0, daily=.05, dd=.25):
+    from midas.v3.futures import FuturesAccount
+    return FuturesAccount(Config(), "MQ", "x", size, daily, dd)
+
+
+def test_futures_account_adds_up_and_never_uses_leverage():
+    H = 3_600_000; a = fut(); t = 1000 * H + 600_000; a.limits(0, t); assert a.open([(100, 50), (101, 1e6)], t) and a.qty * a.entry <= 10_000 and 100 < a.entry < 101
+    a.pay([(1000 * H, .5), (1001 * H + 40, .0001)], 100); f = a.funding; assert f == pytest.approx(a.qty * .01) and a.pay([(1001 * H + 40, .0001)], 100) is None and a.funding == f     # before entry: free. Same hour: once
+    r = a.shut([(110, 1e6)], t + 4 * H, "4 hours up"); assert r["net"] == pytest.approx(a.cash - 10_000) and a.cash == pytest.approx(10_000 + a.gross - a.fees - a.funding) and not a.qty
+    b = fut(); b.restore(json.loads(json.dumps(a.dump()))); assert b.dump() == a.dump()
+    with pytest.raises(AssertionError): fut(1.01)
+
+
+def test_futures_limits_and_thin_book():
+    a = fut(); a.limits(0, 0); a.open([(100, 1e6)], 0); assert a.shut([(99, 1)], 1, "x") is None and a.qty       # not enough buyers: nothing is invented
+    a.limits(94, 1); assert a.halt == "daily"; a.limits(94, 86_400_000); assert a.halt is None; a.limits(74, 86_400_001); assert a.halt == "drawdown"; a.limits(100, 2 * 86_400_000); assert a.halt == "drawdown"
+
+
+def bars_for_signal(now, seed=4):
+    ms = {"1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}; g = random.Random(seed); o = {}
+    for k, w in ms.items():
+        p = 100.0; b = []; n = {"1m": 1500, "1d": 200}.get(k, 400); e = now // w * w
+        for i in range(n): q = p * (1 + g.gauss(0, .002)); b.append((e - (n - i) * w, p, max(p, q) * 1.0005, min(p, q) * .9995, q, 1000 + g.random() * 500)); p = q
+        o[k] = b
+    return o
+
+
+def test_signal_refuses_gaps_and_old_data():
+    from midas.v3.signal4h import features, model, predict
+    now = 1_700_001_000_000 // 1_800_000 * 1_800_000; k = bars_for_signal(now); f = features(k, now); assert set(f) == set(model()["features"]) and abs(predict(f)) < .05
+    for bad in (dict(k, **{"5m": k["5m"][:-1]}), dict(k, **{"1h": k["1h"][:-9] + k["1h"][-8:]}), dict(k, **{"1d": k["1d"][-50:]})):
+        with pytest.raises(ValueError): features(bad, now)
+
+
+def test_futures_desk_trades_once_holds_four_hours_and_stops():
+    import asyncio
+    from midas.v3 import futures as X
+    e = Engine(Config(v3=1, latency_ms=0), DB(":memory:"), "synthetic", [Consensus()]); H = 3_600_000; now = 500_000 * H + 10_000; box = dict(px=100.0, dead=False, asked=0)
+    async def get(path, **q): raise AssertionError
+    d = X.Desk(e, None, get)
+    async def info(**b):
+        if box["dead"]: raise OSError("down")
+        if b["type"] == "l2Book": return dict(time=box["now"], levels=[[dict(px=str(box["px"]), sz="1e6")], [dict(px=str(box["px"] * 1.0001), sz="1e6")]])
+        return [dict(time=h * H, fundingRate="0.0001") for h in range(b["startTime"] // H, box["now"] // H + 1)]
+    async def signal(t): box["asked"] += 1; return box.get("sig", .01), 100.0, []
+    d.info, d.signal = info, signal
+    def go(t): box["now"] = t; asyncio.run(d.step(t))
+    go(now); a, b = d.accounts; assert a.qty * a.entry == pytest.approx(2500, rel=.01) and b.qty * b.entry == pytest.approx(10_000, rel=.01); go(now + 20_000); assert box["asked"] == 1
+    go(now + H); assert b.funding == pytest.approx(b.qty * .01); box["sig"] = -1; box["dead"] = True
+    with pytest.raises(OSError): go(now + 4 * H)
+    assert b.qty; box["dead"] = False; box["px"] = 102.0; go(now + 4 * H + 20_000); assert not a.qty and not b.qty and b.wins == 1 and b.funding == pytest.approx(sum([.01, .0102 * 3]) * b.log[0]["qty"], rel=.02)
+    e.db.flush(); assert len(e.db.all("select * from trades where portfolio in ('MP','MQ')")) == 2 and e.totals()["trades"] == 0
+    box["sig"] = 1; go(now + 5 * H); assert b.qty; e.stopped = "test"; go(now + 5 * H + 20_000); assert not b.qty; e.stopped = None; b.halt = "drawdown"; e.resume("MQ", now); assert b.halt is None
+
+
+def test_live_signal_matches_research():
+    np = pytest.importorskip("numpy"); pytest.importorskip("numba"); from midas.v3 import research as V; from midas.v3.signal4h import features
+    b = replay.random_walk(200_000, 6); v = [np.array([getattr(x, k) for x in b], float) for k in "ohlcv"]; t = np.array([x.t // 1000 for x in b]); z = V.build(t, *v, rate=1 / 6); z = z[(z.sid == "Z") & (z.t % 1800 == 0) & (z.t > t[-1] - 20 * 86400)]; assert len(z) > 20
+    A = {y: V.tf(t, *v, m) for y, m in (("1m", 1), ("5m", 5), ("15m", 15), ("1h", 60), ("4h", 240), ("1d", 1440))}
+    for r in z.iloc[::9].to_dict("records"):
+        k = {y: [(int(q["t"][i]) * 1000, *(float(q[c][i]) for c in "ohlcv")) for i in range(max(0, e - 1600), e)] for y, q in A.items() for e in [np.searchsorted(q["close_t"], r["t"], "right")]}; f = features(k, int(r["t"]) * 1000)
+        for c in V.FEAT: assert r[c] != r[c] or f[c] == pytest.approx(r[c], rel=1e-4, abs=1e-5), c

@@ -24,7 +24,7 @@ def leans(db, t0):
 def slow(e, a):
     db = e.db; now = time.time() * 1000; t0 = db.get("v3_start") or now
     up, gaps = uptime([x["ts"] for x in db.all("select ts from heartbeats where ts>=? order by ts", (t0,))])
-    d = dict(run=dict(start=t0, days=up / 8.64e7, target=TARGET_DAYS, gaps=len(gaps), gap_minutes=sum(g for _, g in gaps) / 6e4), leans=leans(db, max(t0, now - 7 * 8.64e7)), maker=e.shared.maker.summary(db), backup=db.get("v3_backup"), risk_events=e.risk.con.execute("select outcome,count(*) from events group by 1").fetchall())
+    d = dict(run=dict(start=t0, days=up / 8.64e7, target=TARGET_DAYS, gaps=len(gaps), gap_minutes=sum(g for _, g in gaps) / 6e4), leans=leans(db, max(t0, now - 7 * 8.64e7)), maker=e.shared.maker.summary(db), backup=db.get("v3_backup"), futures_start=db.get("v3_futures_start"), risk_events=e.risk.con.execute("select outcome,count(*) from events group by 1").fetchall())
     f = db.get("v3_forensic"); b = d["backup"] or {}
     if not f and b.get("path"):
         p = os.path.join(os.path.dirname(os.path.abspath(db.path)), b["path"]); end = db.get("test_done")
@@ -42,4 +42,4 @@ async def build(e, a):
     ret = {k: list(e.markets[k].returns().values()) for k in pf.pos if k in e.markets}; ok = len(ret) == len(pf.pos)
     return dict(on=True, **d, shared=pf.stats() | dict(liquidation=liq, unsold=stuck, refused=sorted(sh.refused.items(), key=lambda x: -x[1])[:10], taken=sh.taken, unreconciled=sh.unreconciled), risk=e.risk.report(pf.eq, ret if ok and ret else None),
                 limits=dict(gross=L.gross, asset=L.asset, strategy=L.strategy, positions=L.positions, correlated=L.correlated, daily=L.daily_loss, drawdown=L.drawdown), trend=e.trend.view(e.markets) if e.trend else None,
-                variants=[e.pf[k].stats() for k in ("F", "XN", "XS", "XB") if k in e.pf], control=e.pf["Z"].stats() if "Z" in e.pf else None, news_live=len(e.news.live()) if hasattr(e.news, "live") else None, research=RESEARCH)
+                variants=[e.pf[k].stats() for k in ("F", "XN", "XS", "XB") if k in e.pf], control=e.pf["Z"].stats() if "Z" in e.pf else None, futures=e.futures.view(e.db) if getattr(e, "futures", None) else None, news_live=len(e.news.live()) if hasattr(e.news, "live") else None, research=RESEARCH)

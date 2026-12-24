@@ -180,7 +180,7 @@ class Server:
 
     async def resume(s, r):
         d = await r.json(); pid = d.get("portfolio")
-        if pid and pid not in s.e.pf and pid != "MT": return js(dict(error="No such portfolio."), 404)
+        if pid and pid not in s.e.pf and not any(b.id == pid and hasattr(b, "halt") for b in s.e.bench): return js(dict(error="No such portfolio."), 404)
         s.e.resume(pid); return js(dict(ok=True))
 
     async def settings(s, r):

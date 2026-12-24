@@ -204,8 +204,9 @@ class Engine:
 
     def resume(s, pid=None, now=None):
         now = now or time.time() * 1000
-        if pid == "MT" and s.trend:
-            b = s.trend; b.halt = b.acted = None; b.peak = b.day_start = b.eq; s.db.set("bench:MT", b.dump()); s.say("CHIEF", "Slow trend rule resumed by the CEO.", now, kind="risk")
+        own = next((b for b in s.bench if b.id == pid and hasattr(b, "halt")), None)
+        if own:
+            own.halt = own.acted = None; own.peak = own.day_start = own.eq; s.db.set("bench:" + pid, own.dump()); s.say("CHIEF", f"{own.name} resumed by the CEO.", now, kind="risk")
         elif pid:
             pf = s.pf[pid]; pf.halt = None; pf.peak = pf.day_start = pf.eq; s.dirty.add(pid)
             s.say("CHIEF", f"{pf.name} resumed by the CEO. Drawdown now measured from {pf.eq:,.2f}.", now, kind="risk")
@@ -348,5 +349,5 @@ class Engine:
         for b in s.bench:
             for y, (e, t) in b.pos.items():
                 l = s.markets[y].last if y in s.markets and s.markets[y].last else e
-                out.append(dict(portfolio=b.id, name=b.name, symbol=y, qty=500 / e, entry=e, price=l, stop=None, target=None, since=t, net=500 * (l / e - 1), closing=None))
+                out.append(dict(portfolio=b.id, name=b.name, symbol=y, qty=b.qty if hasattr(b, "halt") else 500 / e, entry=e, price=l, stop=None, target=None, since=t, net=(b.qty if hasattr(b, "halt") else 500 / e) * (l - e), closing=None))
         return out
