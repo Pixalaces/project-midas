@@ -33,19 +33,20 @@ def fire(e, y, pid="F", i=0):
     t, v = e.skeptic.review(p, pf, st, m, n, T0, e.news, e.sentiment)
     if not v:
         e.broker.buy(pf, p, n, t, T0)
-        if e.risk: e.shared.offer(st, p, m, {}, T0)
+    if e.risk: e.shared.offer(st, p, m, dict(news=(None, ''), sentiment=(None, '')), T0, True)
     return [c for c, _ in v]
 
 
 # ---- the 9:05am defect
 def test_0905_defect_exists_in_original_and_is_fixed_in_v3():
     e = desk(0); assert [fire(e, y) for y in e.markets] == [[], [], []] and e.broker.n_pending(e.pf["F"]) == 3        # reproduces the bug
-    e = desk(1); r = [fire(e, y) for y in list(e.markets)]; assert r[:2] == [[], []] and "CORRELATED" in r[2] and e.broker.n_pending(e.pf["F"]) == 2
+    e = desk(1); r = [fire(e, y) for y in list(e.markets)]; assert r == [[], [], []] and e.broker.n_pending(e.pf["F"]) == 3      # the original account is an unchanged control
+    assert e.broker.n_pending(e.pf["S"]) == 2 and e.shared.refused["CORRELATED"] == 1 and len(e.risk.exposure()) == 2
 
 
 def test_two_strategies_same_coin_same_second_take_one_shared_position():
     e = desk(1, ("NEARUSDT",), [Consensus(), Momentum()]); assert fire(e, "NEARUSDT", "F") == [] and fire(e, "NEARUSDT", "B") == []
-    e.on_book("NEARUSDT", T0 + 300, *lv(100), T0 + 300); assert len(e.pf["S"].pos) == 1 and e.pf["F"].pos and e.pf["B"].pos and sum(e.shared.refused.values()) >= 1
+    e.on_book("NEARUSDT", T0 + 300, *lv(100), T0 + 300); assert len(e.pf["S"].pos) == 1 and e.pf["F"].pos and e.pf["B"].pos and e.shared.refused['ALREADY_IN'] == 1
 
 
 # ---- the ten requested failure scenarios
@@ -134,5 +135,60 @@ def test_research_features_do_not_see_the_future():
 
 def test_dead_news_feeds_block_v3_but_not_the_original():
     for v in (0, 1):
-        e = desk(v, ("HYPEUSDT",)); e.news.http, e.news.src = object(), {"feed": dict(up=False, last=None)}; assert ("NEWS_BLIND" in fire(e, "HYPEUSDT")) == bool(v)
-        next(iter(e.news.src.values()))["last"] = T0 - 60_000; assert "NEWS_BLIND" not in fire(e, "HYPEUSDT", i=1)
+        e = desk(v, ("HYPEUSDT",)); e.news.http, e.news.src = object(), {"feed": dict(up=False, last=None)}; assert fire(e, "HYPEUSDT") == []
+        if v: assert e.shared.refused == {"NEWS_BLIND": 1} and not e.pf["S"].entries
+
+
+def test_v3_leaves_every_original_account_and_the_control_identical():
+    out = []
+    for v in (0, 1):
+        e = Engine(Config(v3=v), DB(":memory:"), "synthetic", benchmarks=False, flow=False); replay.play_bars(e, series()); e.db.flush()
+        out.append(e.db.all("select portfolio,symbol,entry,qty,net from trades where portfolio!='S' order by entry_ts,portfolio,symbol"))
+        if v: assert e.shared.taken and "Z" not in e.shared.taken
+    assert len(out[0]) > 40 and out[0] == out[1]
+
+
+def test_cancelled_order_releases_its_room():
+    e = desk(1); fire(e, "HYPEUSDT"); assert e.risk.exposure(); e.flatten(e.pf["S"], "daily loss limit", T0); e.shared.minute(T0); assert not e.risk.exposure()
+
+
+# ---- slow trend rule
+def trend(closes=None, v=1): 
+    from midas.v3.trend import DAY, TrendAccount
+    a = TrendAccount(Config()); d0 = T0 // DAY * DAY; return a, [(d0 - (210 - i) * DAY, c) for i, c in enumerate(closes or [50 + i * .1 for i in range(210)])], DAY
+
+
+def test_trend_trades_the_registered_weight_and_reconciles():
+    a, b, DAY = trend(); m = desk(0, ("BTCUSDT",)).markets; assert a.load(b, T0) and a.target == .25; a.scan(T0, m); a.scan(T0, m); assert len(a.log) in (1, 2) and a.qty * 100 == pytest.approx(2500, rel=.01)
+    assert not a.load(b[:-1], T0) and not a.load(b[:100] + b[101:], T0); n = len(a.log); a.scan(T0 + 1, m); assert len(a.log) == n
+    c = [x[:] for x in map(list, b)]; c[-1][1] = 1.0; assert a.load(c, T0) and a.target == 0; a.scan(T0, m); assert a.qty == 0 and a.cash == pytest.approx(10_000 + a.realised) and a.eq < 10_000
+    from midas.v3.trend import TrendAccount; z = TrendAccount(Config()); z.restore(json.loads(json.dumps(a.dump()))); assert z.dump() == a.dump()
+
+
+def test_trend_never_trades_on_old_data_and_obeys_loss_limits():
+    a, b, DAY = trend(); m = desk(0, ("BTCUSDT",)).markets; a.scan(T0, m); assert not a.log                     # no daily data yet
+    a.load(b, T0); a.scan(T0 + 10_000, m); assert not a.log                                                       # stale book
+    a.scan(T0, m); assert a.qty; a.peak = a.eq / .89; a.scan(T0, m); assert a.halt == "drawdown" and a.qty == 0; a.scan(T0, m); assert a.qty == 0
+
+
+# ---- resting order study
+def test_maker_study_needs_the_queue_to_clear():
+    from midas.v3.maker import MakerStudy
+    e = desk(0, ("BTCUSDT",)); m = e.markets["BTCUSDT"]; s = MakerStudy(e.db); s.add("a", m, 100, T0); o = s.live["BTCUSDT"][0]; px, q = o["px"], o["queue"]
+    s.on_trade("BTCUSDT", px, q * .9, False, T0 + 1); s.on_trade("BTCUSDT", px, q * 9, True, T0 + 2); assert o["filled"] == 0        # touched, and buyers do not fill a resting buy
+    s.on_trade("BTCUSDT", px, q * .1 + o["qty"] / 2, False, T0 + 3); assert o["filled"] == pytest.approx(o["qty"] / 2); s.on_trade("BTCUSDT", px * .999, .01, False, T0 + 4); assert o["filled"] == o["qty"]
+    s.add("b", m, 100, T0); s.on_trade("BTCUSDT", px * .9, 1e9, False, T0 + 61_000); assert not s.live["BTCUSDT"][1]["filled"]     # expired
+    s.tick(e.markets, T0 + 3_600_000); e.db.flush(); assert s.summary(e.db)["fill_rate"] == .5
+
+
+def test_agent_comparison_removes_only_the_named_agent():
+    from midas.v3.variants import without_agents
+    v = dict(scout=(.6, ""), news=(-.9, ""), sentiment=(.5, ""), charts=(.8, "")); e = desk(0, ("BTCUSDT",)); m = e.markets["BTCUSDT"]; r = {s.pid: s.signal(m, dict(votes=lambda _: v)) for s in [Consensus(), *without_agents()]}
+    assert r["F"] is None and r["XS"] is None and r["XN"][-1]["votes"].keys() == {"scout", "sentiment", "charts"} and r["XB"][-1]["consensus"] == pytest.approx(.7)
+
+
+def test_backup_is_verified_and_never_overwritten(tmp_path):
+    from midas.v3.backup import before_v3
+    f = str(tmp_path / "live.db"); d = DB(f); d.put("equity", run="x", ts=1, portfolio="A", equity=1, cash=1, dd=0); d.close(); a = before_v3(f); assert a["ok"] and a["path"]
+    d = DB(f); d.put("equity", run="x", ts=2, portfolio="A", equity=1, cash=1, dd=0); d.close(); b = before_v3(f); assert b["sha256"] == a["sha256"]
+    open(tmp_path / "bad.db", "w").write("not a database" * 100); assert not before_v3(str(tmp_path / "bad.db"))["ok"]

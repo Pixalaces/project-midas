@@ -4,6 +4,7 @@ import copy
 from ..agents import tokenised
 from ..broker import Portfolio
 from ..market import correlation
+from .maker import MakerStudy
 from .risk import RiskManager
 
 
@@ -18,17 +19,24 @@ class Shared:
         held = {p.proposal for p in s.pf.pos.values()}
         for i in set(s.risk.exposure()) - held: s.risk.event("reconcile:" + i, i, "close")
         s.unreconciled = [i for i in held if i not in s.risk.exposure()]
-        s.refused = {}; s.taken = {}; s.k = 0
+        s.refused, s.taken = (db.get("v3_counts") or ({}, {})); s.k = 0; s.maker = MakerStudy(db); db.run("create index if not exists i_as on assessments(proposal)")
 
-    def offer(s, st, p, m, votes, now):
-        """A strategy's approved idea asks for room in the shared account. First come, first served; the risk manager decides."""
+    def offer(s, st, p, m, votes, now, approved=False):
+        """Every idea is judged afresh for the shared account, whatever the strategy's own account did. First come, first served."""
         e, pf = s.e, s.pf
         q = copy.copy(p); q.id = "S" + p.id; n = e.skeptic.size(pf, q)
         t, v = e.skeptic.review(q, pf, st, m, n, now, e.news, e.sentiment); codes = [c for c, _ in v]
-        if not v: 
+        if not v and s.e.chief.decide(q, votes, v)[0] != "BUY": codes = ["CHIEF_SKIP"]
+        elif not v:
             ok, codes = s.risk.reserve(q.id, st.pid, p.symbol, n, pf.eq, now, m.book_ts, pf.eq - pf.day_start, pf.peak)
             if ok: e.broker.buy(pf, q, n, t, now); pf.entries.append(now); s.taken[st.pid] = s.taken.get(st.pid, 0) + 1
         for c in codes: s.refused[c] = s.refused.get(c, 0) + 1
+        if approved and n: s.maker.add(q.id, m, n, now)
+
+    def minute(s, now):
+        """Release room held for orders that were cancelled without a message, for example by a loss limit or the emergency stop."""
+        b = s.e.broker.pending.values(); s.risk.recover({o["prop"].id for l in b for o in l if o["pf"] is s.pf and o["side"] == "buy"})
+        s.maker.tick(s.e.markets, now); s.e.db.set("v3_counts", [s.refused, s.taken])
 
     def on_fill(s, o, f, now):
         if o["side"] == "buy":

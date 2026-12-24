@@ -23,8 +23,8 @@ def build(db, t0, t1, names=None):
     up, gaps = uptime(hb)
     ev = q("select coalesce(sum(events),0) e, max(markets) m from heartbeats where ts>=? and ts<=?")[0]
     tr = q("select * from trades where exit_ts>=? and exit_ts<=?")
-    desk = [t for t in tr if not t["portfolio"].startswith(("M", "Z"))]
-    pr = q("select strategy,decision,vetoes,data,shadow_r,shadow_net from proposals where strategy!='Z' and ts>=? and ts<=?")
+    desk = [t for t in tr if not t["portfolio"].startswith(("M", "Z", "S", "X"))]
+    pr = q("select strategy,decision,vetoes,data,shadow_r,shadow_net from proposals where strategy!='Z' and strategy not like 'X%' and ts>=? and ts<=?")
     op = q("select count(*) n, coalesce(sum(missed),0) missed from opportunities where ts>=? and ts<=?")[0]
     st = []
     for pid in {r["portfolio"] for r in q("select distinct portfolio from equity where ts>=? and ts<=?")} | {t["portfolio"] for t in tr}:

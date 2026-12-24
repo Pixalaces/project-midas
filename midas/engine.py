@@ -84,6 +84,10 @@ class Engine:
         for b in s.bench:
             d = db.get("bench:" + b.id)
             if d: b.restore(d)
+        s.trend = None
+        if cfg.v3 and benchmarks:
+            from .v3.trend import TrendAccount
+            s.trend = TrendAccount(cfg); d = db.get("bench:MT"); d and s.trend.restore(d); s.bench.append(s.trend)
         s.cool = {}; s.said = {}; s.dirty = set(); s.last_min = s.last_sec = 0
         s.day = None
         s.ctx = dict(news=s.news, votes=s.votes, now=0)
@@ -112,6 +116,7 @@ class Engine:
         m = s.market(sym)
         s.counts["events"] += 1; s.now = now
         closed = m.on_trade(ts, p, q, buy)
+        if s.risk and sym in s.shared.maker.live: s.shared.maker.on_trade(sym, p, q, buy, now)
         if closed: s._closed(m, closed, now)
 
     def on_book(s, sym, ts, bids, asks, now):
@@ -145,10 +150,13 @@ class Engine:
             s._minute(now)
 
     def _minute(s, now):
+        if s.risk: s.shared.minute(now)
         for b in s.bench:
-            n = (len(b.pos), len(b.trades))
-            b.scan(now, s.markets, s._bench_trade); b.mark(s.markets)
-            if (len(b.pos), len(b.trades)) != n: s.db.set("bench:" + b.id, b.dump())
+            n = (len(b.pos), len(b.trades), getattr(b, "halt", None), getattr(b, "acted", None), getattr(b, "day", None))
+            if s.stopped and b is s.trend: b.close(now, s.markets)
+            else: b.scan(now, s.markets, s._bench_trade)
+            b.mark(s.markets)
+            if (len(b.pos), len(b.trades), getattr(b, "halt", None), getattr(b, "acted", None), getattr(b, "day", None)) != n: s.db.set("bench:" + b.id, b.dump())
             s.db.put("equity", run=s.run, ts=now, portfolio=b.id, equity=b.eq, cash=b.cash, dd=b.max_dd)
         for pf in s.pf.values():
             s.db.put("equity", run=s.run, ts=now, portfolio=pf.id, equity=pf.eq, cash=pf.cash, dd=1 - pf.eq / pf.peak)
@@ -196,7 +204,9 @@ class Engine:
 
     def resume(s, pid=None, now=None):
         now = now or time.time() * 1000
-        if pid:
+        if pid == "MT" and s.trend:
+            b = s.trend; b.halt = b.acted = None; b.peak = b.day_start = b.eq; s.db.set("bench:MT", b.dump()); s.say("CHIEF", "Slow trend rule resumed by the CEO.", now, kind="risk")
+        elif pid:
             pf = s.pf[pid]; pf.halt = None; pf.peak = pf.day_start = pf.eq; s.dirty.add(pid)
             s.say("CHIEF", f"{pf.name} resumed by the CEO. Drawdown now measured from {pf.eq:,.2f}.", now, kind="risk")
         else:
@@ -239,8 +249,9 @@ class Engine:
             s.broker.buy(pf, p, notional, ticket, now)
             pf.entries.append(now)
             s.counts["approved"] += 1
-            if s.risk: s.shared.offer(st, p, m, votes, now)
-        if s.risk: p.snapshot = s.shared.snapshot(m, pf, p, now)
+        if s.risk and pf.id in ALL and pf.id != "Z":
+            s.shared.offer(st, p, m, votes, now, decision == "BUY")
+            p.snapshot = s.shared.snapshot(m, pf, p, now)
         s.lat["decide"].add((time.perf_counter() - t0) * 1000)
         s.counts["proposals"] += 1
         codes = [c for c, _ in vetoes]
@@ -320,7 +331,7 @@ class Engine:
         return sorted(r, key=lambda x: -x["net"])
 
     def totals(s):
-        p = [x.stats() for x in s.pf.values() if x.id not in ("Z", "S")]
+        p = [x.stats() for x in s.pf.values() if x.id not in ("Z", "S") and x.id[0] != "X"]
         n = sum(x["trades"] for x in p); w = sum(x["wins"] for x in p)
         gl = sum(s.pf[x["id"]].gross_loss for x in p); gw = sum(s.pf[x["id"]].gross_win for x in p)
         return dict(balance=sum(x["equity"] for x in p), start=sum(s.pf[x["id"]].start for x in p), net=sum(x["net"] for x in p), realised=sum(x["realised"] for x in p),

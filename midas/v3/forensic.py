@@ -6,9 +6,9 @@ import sqlite3
 import sys
 
 
-def audit(path, fee=0.001, start=10_000.0):
+def audit(path, fee=0.001, start=10_000.0, until=9e15):
     c = sqlite3.connect(f"file:{path}?mode=ro", uri=True); c.row_factory = sqlite3.Row; q = lambda s, *a: [dict(r) for r in c.execute(s, a)]
-    F, T, P = q("select * from fills order by id"), q("select * from trades where portfolio not like 'M%'"), q("select * from proposals"); out = {}; bad = []
+    F, T, P = q("select * from fills where ts<=? order by id", until), q("select * from trades where portfolio not like 'M%' and exit_ts<=?", until), q("select id,strategy,decision,vetoes,shadow_r from proposals where ts<=?", until); out = {}; bad = []
     chk = lambda n, ok, d="": (out.__setitem__(n, "PASS" if ok else f"FAIL {d}"), ok or bad.append(n))
     by = {}
     for f in F: by.setdefault(f["trade"], []).append(f)

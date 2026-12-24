@@ -1,0 +1,66 @@
+{
+ "trials": 159,
+ "tests": [
+  {
+   "name": "Momentum",
+   "gross": "−1.7",
+   "net": "−21.7",
+   "verdict": "Fails"
+  },
+  {
+   "name": "Breakout",
+   "gross": "−1.8",
+   "net": "−21.8",
+   "verdict": "Fails"
+  },
+  {
+   "name": "Mean reversion",
+   "gross": "−7.9",
+   "net": "−27.9",
+   "verdict": "Fails"
+  },
+  {
+   "name": "Trend following (original)",
+   "gross": "+3.0",
+   "net": "−17.0",
+   "verdict": "Fails"
+  },
+  {
+   "name": "Best trade filter (LightGBM)",
+   "gross": "+9.3",
+   "net": "−10.7",
+   "verdict": "Loses less, still loses"
+  },
+  {
+   "name": "4-hour model (LightGBM)",
+   "gross": "+17.3",
+   "net": "−2.7",
+   "verdict": "Real signal, smaller than fees"
+  },
+  {
+   "name": "4-hour model (LSTM)",
+   "gross": "+10.0",
+   "net": "−10.0",
+   "verdict": "Fails"
+  },
+  {
+   "name": "4-hour model (transformer)",
+   "gross": "+15.0",
+   "net": "−5.0",
+   "verdict": "Fails after fees"
+  },
+  {
+   "name": "Reinforcement learning, 2019 to mid-2025",
+   "gross": "–",
+   "net": "+297% total",
+   "verdict": "Fails: holding Bitcoin made +2,802% with a similar fall"
+  },
+  {
+   "name": "Slow trend rule, final test",
+   "gross": "–",
+   "net": "−0.1% total",
+   "verdict": "Protected money, made none. Bitcoin fell 55%"
+  }
+ ],
+ "note": "Figures are hundredths of a percent per trade unless marked total. Fees are 20 a round trip. Historical Bitcoin prices, January 2018 to June 2025; the final test covers July 2025 to December 2026. No model may trade: promotion needs 90 days forward, 500 trades and a person signing off."
+}

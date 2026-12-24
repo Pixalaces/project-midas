@@ -18,6 +18,7 @@ from .notify import Telegram
 from .report import build, markdown, uptime
 from .server import Server, process_stats
 from .strategies import ALL
+from .v3.variants import without_agents
 
 
 
@@ -43,13 +44,20 @@ class App:
         return True, "ok"
 
     async def run(s):
-        db = DB(os.path.join(s.cfg.data_dir, "live.db"))
+        live = os.path.join(s.cfg.data_dir, "live.db"); note = None
+        if s.cfg.v3:
+            from .v3.backup import before_v3
+            note = before_v3(live)
+            if not note["ok"]: s.cfg.v3 = 0; print("V3 stays off:", note["why"], flush=True)     # never start V3 without a verified copy of the original records
+        db = DB(live)
+        if note: db.set("v3_backup", note)
+        if s.cfg.v3 and not db.get("v3_start"): db.set("v3_start", time.time() * 1000)
         async with aiohttp.ClientSession(trust_env=True, connector=aiohttp.TCPConnector(limit=40)) as http:
             s.tg = Telegram(http, db)
             s.llm = LLM(s.cfg, db, http, db.get("llm_key") or os.environ.get("ANTHROPIC_API_KEY", ""))
             news = NewsDesk(db, http, lambda: s.engine.scout.hist or s.engine.markets)
             senti = SentimentDesk(db, http, news)
-            s.engine = e = Engine(s.cfg, db, "live_paper" if official(s.cfg) else "test_feed", [c() for c in ALL.values()] + promoted(db), news, senti, notify=s.tg)
+            s.engine = e = Engine(s.cfg, db, "live_paper" if official(s.cfg) else "test_feed", [c() for c in ALL.values()] + (without_agents() if s.cfg.v3 else []) + promoted(db), news, senti, notify=s.tg)
             news.engine = senti.engine = e
             s.feed = f = Feed(e, http)
             srv = Server(s)
@@ -63,6 +71,7 @@ class App:
             jobs = [s.ticker(), s.flusher(), s.heartbeat(), srv.broadcast(), s.tg.loop(), f.start()]
             if s.cfg.intel: jobs += [news.loop(f.now, s.llm), senti.loop(lambda: f.deep), senti.liquidations()]
             else: news.status = senti.status = "switched off"
+            if e.trend: jobs.append(s.daily_closes())
             tasks = [asyncio.create_task(s.guard(j)) for j in jobs]
             await s.exit.wait()
             for t in tasks: t.cancel()
@@ -90,6 +99,17 @@ class App:
                 if bad == 5: s.engine.emergency_stop("five consecutive engine errors")
             if time.time() - max(s.feed.last_data, s.boot) > s.cfg.watchdog_s:
                 s.engine.error("watchdog", "no market data; restarting"); s.tg("system", "No market data for five minutes. Restarting."); s.code = 1; s.exit.set()
+
+    async def daily_closes(s):
+        """Fetch BTC's official daily closes soon after each UTC midnight. Until they arrive the trend account does nothing."""
+        while True:
+            now = s.feed.now()
+            if s.engine.trend.stale(now):
+                try:
+                    r = await s.feed.get("/api/v3/klines", symbol="BTCUSDT", interval="1d", limit=210)
+                    if not s.engine.trend.load([(int(x[0]), float(x[4])) for x in r], now): raise ValueError("daily history is incomplete")
+                except Exception as x: s.engine.error("trend", repr(x), now)
+            await asyncio.sleep(60 if s.engine.trend.stale(s.feed.now()) else 20)
 
     async def flusher(s):
         while True:

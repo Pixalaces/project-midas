@@ -63,7 +63,7 @@ class Server:
         s.ev = []; s.cpu = None
         w = web.Application(middlewares=[s.guard], client_max_size=100_000)
         w.add_routes([web.get("/", s.index), web.get("/healthz", s.health), web.get("/api/auth", s.auth_state), web.post("/api/login", s.login), web.post("/api/logout", s.logout), web.get("/ws", s.ws), web.get("/api/chart", s.chart), web.get("/api/history", s.history),
-                      web.get("/api/report", s.report), web.post("/api/stop", s.stop), web.post("/api/resume", s.resume), web.get("/api/settings", s.settings), web.post("/api/settings", s.save), web.post("/api/telegram-test", s.tg_test)])
+                      web.get("/api/report", s.report), web.get("/api/v3", s.v3), web.post("/api/stop", s.stop), web.post("/api/resume", s.resume), web.get("/api/settings", s.settings), web.post("/api/settings", s.save), web.post("/api/telegram-test", s.tg_test)])
         s.web = w
 
     @web.middleware
@@ -157,7 +157,7 @@ class Server:
         k = r.query.get("kind")
         sql = dict(trades="select * from trades order by exit_ts desc limit 200", rejected="select id,ts,strategy,symbol,decision,vetoes,data,shadow_r from proposals where decision!='BUY' order by ts desc limit 150", errors="select ts,kind,detail from errors order by ts desc limit 100",
                    opportunities="select * from opportunities order by ts desc limit 100", news="select ts_pub,source,title,link,direction,confirmed,symbols,kind,method from news order by ts_pub desc limit 60", versions="select id,ts,strategy,params,status from versions order by ts desc limit 50",
-                   equity="select cast(ts/600000 as int)*600000 t, sum(e) v from (select ts, portfolio, avg(equity) e from equity where length(portfolio)=1 and portfolio!='Z' group by cast(ts/600000 as int), portfolio) group by t order by t desc limit 1000").get(k)
+                   equity="select cast(ts/600000 as int)*600000 t, sum(e) v from (select ts, portfolio, avg(equity) e from equity where length(portfolio)=1 and portfolio not in ('Z','S') group by cast(ts/600000 as int), portfolio) group by t order by t desc limit 1000").get(k)
         if not sql: return js(dict(error="Unknown."), 404)
         rows = await asyncio.to_thread(s.db.all, sql)
         for x in rows:
@@ -170,12 +170,17 @@ class Server:
         d = await asyncio.to_thread(build, s.db, now - h * 3.6e6, now, {x["id"]: x["name"] for x in s.e.leaderboard()})
         return web.Response(text=markdown(d), content_type="text/markdown") if r.query.get("format") == "md" else js(d)
 
+    async def v3(s, r):
+        if not s.e.risk: return js(dict(on=False))
+        from .v3.view import build as view
+        return js(await view(s.e, s.a))
+
     # ---------------------------------------------------------------- controls
     async def stop(s, r): s.e.emergency_stop("pressed by the CEO"); return js(dict(ok=True))
 
     async def resume(s, r):
         d = await r.json(); pid = d.get("portfolio")
-        if pid and pid not in s.e.pf: return js(dict(error="No such portfolio."), 404)
+        if pid and pid not in s.e.pf and pid != "MT": return js(dict(error="No such portfolio."), 404)
         s.e.resume(pid); return js(dict(ok=True))
 
     async def settings(s, r):

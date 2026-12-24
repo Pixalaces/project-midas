@@ -1,7 +1,7 @@
 FROM python:3.13-slim
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt pytest numpy pandas
+RUN pip install --no-cache-dir -r requirements.txt pytest
 COPY midas midas
 COPY tests tests
 # A build that fails its tests can never be deployed.

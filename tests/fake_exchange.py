@@ -8,7 +8,7 @@ import orjson
 from aiohttp import web
 
 SYMS = {"BTCUSDT": 47000.0, "ETHUSDT": 1560.0, "SOLUSDT": 59.0, "XRPUSDT": .78, "DOGEUSDT": .0494, "ADAUSDT": .41, "LINKUSDT": 12.2, "AVAXUSDT": 14.1, "USDCUSDT": 1.0}
-IV = {"1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000}
+IV = {"1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 
 
 class Fake:

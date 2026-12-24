@@ -1,6 +1,6 @@
-# MIDAS V3: research and risk branch
+# MIDAS V3
 
-Paper only. This branch is not deployed; the live server follows `main`. With `MIDAS_V3=0` (default) the original system's trades are unchanged.
+Paper only. V3 is switched on in docker-compose.yml with `MIDAS_V3=1`. The original accounts and the random control trade exactly as before; a test proves it. Before V3 first starts, the original database is copied and verified; if that fails, V3 stays off.
 
 **Result: no tested strategy or model shows a statistically credible profit after costs.** V3 improves risk control, not returns.
 
@@ -11,4 +11,4 @@ Paper only. This branch is not deployed; the live server follows `main`. With `M
 - `midas/v3/registry.py`: learning database and append-only experiment log.
 - `docs/v3/run_*.py`: the scripts as run (paths are local to the research machine; data is not included).
 
-Only the slow trend rule was registered before its holdout was opened. All other experiments were exploratory. The Bitcoin holdout (July 2025 to December 2026) has been used once and must not be reused.
+The slow trend rule, the transformer and the reinforcement-learning test were registered before their runs. All other experiments were exploratory. The Bitcoin holdout (July 2025 to December 2026) has been used once and must not be reused.

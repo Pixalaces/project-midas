@@ -30,7 +30,7 @@ async def until(f, t=40):
 def test_live_process(tmp_path):
     async def go():
         fx = Fake(vol=4e-4); run = web.AppRunner(fx.app, shutdown_timeout=1); await run.setup(); fp, ap = port(), port(); await web.TCPSite(run, "127.0.0.1", fp).start()
-        env = {**os.environ, "MIDAS_DATA_DIR": str(tmp_path), "MIDAS_PORT": str(ap), "MIDAS_INTEL": "0", "MIDAS_SETUP_CODE": "abc123", "NO_PROXY": "127.0.0.1", "MIDAS_REST_BASE": f"http://127.0.0.1:{fp}", "MIDAS_WS_BASE": f"ws://127.0.0.1:{fp}/stream"}
+        env = {**os.environ, "MIDAS_DATA_DIR": str(tmp_path), "MIDAS_PORT": str(ap), "MIDAS_INTEL": "0", "MIDAS_V3": "1", "MIDAS_SETUP_CODE": "abc123", "NO_PROXY": "127.0.0.1", "MIDAS_REST_BASE": f"http://127.0.0.1:{fp}", "MIDAS_WS_BASE": f"ws://127.0.0.1:{fp}/stream"}
         start = lambda: subprocess.Popen([sys.executable, "-m", "midas", "run"], cwd=ROOT, env=env)
         p = start(); u = f"http://127.0.0.1:{ap}"; O = {"Origin": u}
         try:
@@ -60,6 +60,9 @@ def test_live_process(tmp_path):
                 async def back(): x = await st(); return x if x["stopped"] else None
                 assert (await until(back))["stopped"] == "pressed by the CEO"                  # cookie, password and stop all survived
                 assert (await post("/api/resume", {}))[0] == 200 and (await st())["stopped"] is None
+                async def trend(): 
+                    async with h.get(u + "/api/v3") as r: x = await r.json(); return x if x["trend"]["target"] is not None else None
+                x = await until(trend); assert x["on"] and x["backup"]["ok"] and {v["id"] for v in x["variants"]} == {"F", "XN", "XS", "XB"} and x["shared"]["start"if False else "equity"] > 9000 and not [e for e in [x["shared"]["unreconciled"]] if e]
                 async with h.get(u + "/api/report?hours=1&format=md") as r: assert "TEST FEED" in await r.text()
                 async with h.get(u + "/api/chart?symbol=BTCUSDT&tf=1h") as r: assert len((await r.json())["bars"]) > 100
             p.send_signal(signal.SIGTERM); assert p.wait(15) == 0
