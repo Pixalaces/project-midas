@@ -149,7 +149,7 @@ def test_v3_leaves_every_original_account_and_the_control_identical():
 
 
 def test_cancelled_order_releases_its_room():
-    e = desk(1); fire(e, "HYPEUSDT"); assert e.risk.exposure(); e.flatten(e.pf["S"], "daily loss limit", T0); e.shared.minute(T0); assert not e.risk.exposure()
+    e = desk(1); e.pf["F"].halt = "daily"; assert fire(e, "HYPEUSDT"); assert e.risk.exposure() and len(e.shared.maker.live["HYPEUSDT"]) == 1; e.flatten(e.pf["S"], "daily loss limit", T0); e.shared.minute(T0); assert not e.risk.exposure()
 
 
 # ---- slow trend rule

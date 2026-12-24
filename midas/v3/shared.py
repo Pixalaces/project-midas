@@ -25,13 +25,14 @@ class Shared:
         """Every idea is judged afresh for the shared account, whatever the strategy's own account did. First come, first served."""
         e, pf = s.e, s.pf
         q = copy.copy(p); q.id = "S" + p.id; n = e.skeptic.size(pf, q)
-        t, v = e.skeptic.review(q, pf, st, m, n, now, e.news, e.sentiment); codes = [c for c, _ in v]
+        got = False; t, v = e.skeptic.review(q, pf, st, m, n, now, e.news, e.sentiment); codes = [c for c, _ in v]
         if not v and s.e.chief.decide(q, votes, v)[0] != "BUY": codes = ["CHIEF_SKIP"]
         elif not v:
             ok, codes = s.risk.reserve(q.id, st.pid, p.symbol, n, pf.eq, now, m.book_ts, pf.eq - pf.day_start, pf.peak)
+            got = ok
             if ok: e.broker.buy(pf, q, n, t, now); pf.entries.append(now); s.taken[st.pid] = s.taken.get(st.pid, 0) + 1
         for c in codes: s.refused[c] = s.refused.get(c, 0) + 1
-        if approved and n: s.maker.add(q.id, m, n, now)
+        if (approved or got) and n: s.maker.add(q.id, m, n, now)
 
     def minute(s, now):
         """Release room held for orders that were cancelled without a message, for example by a loss limit or the emergency stop."""
