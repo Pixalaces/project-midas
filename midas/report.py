@@ -3,6 +3,8 @@ import json
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
+from .v3 import fading
+
 LABEL = {"test_feed": "TEST FEED (plumbing test against a fake exchange, invented prices)", "live_paper": "LIVE PAPER TRADING (real-time market data, simulated money)", "replay": "HISTORICAL REPLAY (real recorded data, assumed spread and depth)", "synthetic": "SYNTHETIC TEST (invented data, proves nothing about markets)"}
 
 
@@ -53,7 +55,8 @@ def build(db, t0, t1, names=None):
              max_dd=max((s["max_dd"] for s in st if s["id"] in "ABCDEFGH"), default=0), best=act[0]["name"] if act else None, worst=act[-1]["name"] if act else None, strategies=st, vetoes=vet.most_common(), agents={k: dict(right=v[0], of=v[1]) for k, v in ag.items()},
              skeptic=dict(resolved=len(sh), avg_r=sum(sh) / len(sh) if sh else None, would_win=sum(x > 0 for x in sh), by={k: dict(n=len(v), avg_r=sum(v) / len(v)) for k, v in vr.items()}), errors=dict(er),
              llm_usd=q("select coalesce(sum(usd),0) u from llm_usage where ts>=? and ts<=?")[0]["u"])
-    d["findings"] = findings(d)
+    d["fading"] = fading.check(db, t1) if mode == "live_paper" else []
+    d["findings"] = findings(d) + fading.lines(d["fading"])
     return d
 
 
@@ -90,6 +93,9 @@ def markdown(d):
     L += ["", "## Skeptic", "", f"{d['skeptic']['resolved']} rejected ideas were followed to their end; average {p(d['skeptic']['avg_r'], '{:+.2f}R')}, {d['skeptic']['would_win']} would have won.", "", "| Veto | Times | Rejected ideas' average |", "|---|---|---|"]
     for k, n in d["vetoes"]: L.append(f"| {k} | {n} | {p(d['skeptic']['by'].get(k, {}).get('avg_r'), '{:+.2f}R')} |")
     L += ["", "## Agents", "", "How often each agent's lean at entry matched the result:", ""] + ([f"- {k.capitalize()}: {v['right']} of {v['of']}" for k, v in d["agents"].items()] or ["- No closed trades with agent opinions."])
+    if d["fading"]:
+        L += ["", "## Fading check", "", f"Average per trade before fees, in hundredths of a percent, over each strategy's last {fading.RECENT} trades. A verdict needs {fading.MIN_TRADES} trades on {fading.MIN_DAYS} different days.", "", "| Strategy | Historical test | Live | Trades | Verdict |", "|---|---|---|---|---|"]
+        for x in d["fading"]: L.append(f"| {x['name']} | {x['test']:+.1f} | {p(x['live'], '{:+.1f}')} | {p(x['trades'], '{}')} | {'no edge to fade' if x['status'] == 'no edge' else x['status']} |")
     L += ["", "## Failures", ""] + ([f"- {k}: {n}" for k, n in d["errors"].items()] or ["- None recorded."])
     L += ["", "## Findings", ""] + [f"- {x}" for x in d["findings"]]
     return "\n".join(L) + "\n"

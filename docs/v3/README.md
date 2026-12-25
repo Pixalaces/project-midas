@@ -13,6 +13,10 @@ Paper only. V3 is switched on in docker-compose.yml with `MIDAS_V3=1`. The origi
 
 The slow trend rule, the transformer and the reinforcement-learning test were registered before their runs. All other experiments were exploratory. The Bitcoin holdout (July 2025 to December 2026) has been used once and must not be reused.
 
+## Fading alarm (added 25 December 2026)
+
+`fading.py` compares each strategy's last 60 live trades with its historical test, before fees. It says `fading` only when the live average is under half the test figure and the gap is more than 2.5 standard errors, `watch` when it is under half but could be luck. It needs 20 trades on 10 days. It shows in reports and on the V3 tab, and changes no trade.
+
 ## One-off trade (added 25 December 2026)
 
 `oneshot.py` puts a fixed $5,000 of paper money on the next mean reversion idea that passes the Skeptic and whose order book can take the whole order, then stops for good. It has its own account (`XM`), outside the totals and the 90-day test. Set by `MIDAS_ONE_SHOT`.

@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from ..report import uptime
+from . import fading
 from .forensic import audit
 
 RESEARCH = json.loads((Path(__file__).parent / "research_results.json").read_text())
@@ -24,7 +25,7 @@ def leans(db, t0):
 def slow(e, a):
     db = e.db; now = time.time() * 1000; t0 = db.get("v3_start") or now
     up, gaps = uptime([x["ts"] for x in db.all("select ts from heartbeats where ts>=? order by ts", (t0,))])
-    d = dict(run=dict(start=t0, days=up / 8.64e7, target=TARGET_DAYS, gaps=len(gaps), gap_minutes=sum(g for _, g in gaps) / 6e4), leans=leans(db, max(t0, now - 7 * 8.64e7)), maker=e.shared.maker.summary(db), backup=db.get("v3_backup"), paused=db.get("v3_paused"), futures_start=db.get("v3_futures_start"), risk_events=e.risk.con.execute("select outcome,count(*) from events group by 1").fetchall())
+    d = dict(run=dict(start=t0, days=up / 8.64e7, target=TARGET_DAYS, gaps=len(gaps), gap_minutes=sum(g for _, g in gaps) / 6e4), leans=leans(db, max(t0, now - 7 * 8.64e7)), maker=e.shared.maker.summary(db), backup=db.get("v3_backup"), fading=fading.check(db), paused=db.get("v3_paused"), futures_start=db.get("v3_futures_start"), risk_events=e.risk.con.execute("select outcome,count(*) from events group by 1").fetchall())
     f = db.get("v3_forensic"); b = d["backup"] or {}
     if not f and b.get("path"):
         p = os.path.join(os.path.dirname(os.path.abspath(db.path)), b["path"]); end = db.get("test_done")
