@@ -13,6 +13,10 @@ Paper only. V3 is switched on in docker-compose.yml with `MIDAS_V3=1`. The origi
 
 The slow trend rule, the transformer and the reinforcement-learning test were registered before their runs. All other experiments were exploratory. The Bitcoin holdout (July 2025 to December 2026) has been used once and must not be reused.
 
+## One-off trade (added 25 December 2026)
+
+`oneshot.py` puts a fixed $5,000 of paper money on the next mean reversion idea that passes the Skeptic and whose order book can take the whole order, then stops for good. It has its own account (`XM`), outside the totals and the 90-day test. Set by `MIDAS_ONE_SHOT`.
+
 ## 4-hour signal (added 24 December 2026)
 
 `signal4h.py` and `futures.py` run the frozen model on live Binance bars and trade two paper futures accounts at Hyperliquid's public prices, base taker fees and real funding. `MP` uses 25% per trade with the desk's normal limits (3% day, 10% drawdown). `MQ` uses 100% per trade, never more, with wider limits of its own (5% day, 25% drawdown). Existing accounts and limits are unchanged. At this cost level the historical edge was positive but not statistically proven.

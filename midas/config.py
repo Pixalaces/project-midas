@@ -47,6 +47,7 @@ class Config:
     intel: int = 1                  # 0 switches off news/sentiment polling (used by tests)
     v3: int = 0                     # 1 = MIDAS V3 risk fixes and shared account. 0 = the original system, unchanged
     v3_paused: str = ""             # strategies the shared account no longer takes NEW trades from, e.g. "B,C,F". Open trades finish normally
+    one_shot: float = 0.0           # size in USDT of ONE paper trade on the next mean reversion idea, on its own account. 0 = off
     stop_slip_bps: float = 10.0     # V3 only: allowance for a stop filling worse than its price
     # --- optional AI layer (research only, never on the fast path)
     llm_model: str = "claude-haiku-5-5"
@@ -71,6 +72,7 @@ class Config:
         assert 0 < self.risk_per_trade <= 0.02, "risk_per_trade must be 0-2%"
         assert 0 < self.max_daily_loss <= 0.10 and 0 < self.max_drawdown <= 0.25
         assert self.max_positions * self.max_position_pct <= 1.0 + 1e-9, "limits would allow leverage"
+        assert 0 <= self.one_shot <= self.start_cash * 0.99, "one_shot cannot exceed the account"
         assert self.taker_fee_bps >= 0 and 0 < self.book_haircut <= 1
 
     def json(self):

@@ -243,7 +243,7 @@ class Skeptic:
             r = m.returns()
             n = sum(1 for k in pf.pos if k in s.e.markets and (correlation(r, s.e.markets[k].returns()) or 0) > c.corr_limit)
             if n >= c.max_correlated: add("CORRELATED", f"{n} open positions move with it")
-        for code, _ in v if pf.id != "S" else (): s.vetoes[code] = s.vetoes.get(code, 0) + 1
+        for code, _ in v if pf.id not in ("S", "XM") else (): s.vetoes[code] = s.vetoes.get(code, 0) + 1
         if v: return None, v
         t = secrets.token_hex(16)
         s.tickets.clear()               # approvals are for immediate use only

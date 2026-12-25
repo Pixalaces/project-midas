@@ -80,6 +80,10 @@ class Engine:
         if cfg.v3:
             from .v3.shared import attach
             attach(s, db)
+        s.oneshot = None
+        if cfg.one_shot:
+            from .v3.oneshot import OneShot
+            s.oneshot = OneShot(s, db)
         s.bench = [Benchmark(r) for r in "ABCDE"] if benchmarks else []
         for b in s.bench:
             d = db.get("bench:" + b.id)
@@ -253,6 +257,7 @@ class Engine:
         if s.risk and pf.id in ALL and pf.id != "Z":
             s.shared.offer(st, p, m, votes, now, decision == "BUY")
             p.snapshot = s.shared.snapshot(m, pf, p, now)
+        if s.oneshot: s.oneshot.offer(st, p, m, votes, now)          # last, so it cannot affect any other account
         s.lat["decide"].add((time.perf_counter() - t0) * 1000)
         s.counts["proposals"] += 1
         codes = [c for c, _ in vetoes]
@@ -295,7 +300,8 @@ class Engine:
                            hi=f["px"], lo=f["px"], votes=p.votes, evidence=p.evidence, invalid=p.invalid, closing=None)
             pos.risk_usd = pos.qty * (pos.entry - pos.stop) + 2 * f["fee"]
             pf.cash -= f["qty"] * f["px"] + f["fee"]; pf.pos[p.symbol] = pos
-            s.recent_entries.append((now, p.symbol)); s.trade_times.append(now)
+            if pf.id != "XM": s.recent_entries.append((now, p.symbol))
+            s.trade_times.append(now)
         else:
             pos = o["pos"]
             pos.qty -= f["qty"]; pos.exit_qty += f["qty"]; pos.exit_val += f["qty"] * f["px"]
