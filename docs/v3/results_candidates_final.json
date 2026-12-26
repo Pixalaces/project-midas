@@ -1,0 +1,217 @@
+{
+ "T1 trend, equal size": {
+  "base": {
+   "total": -27.7,
+   "cagr": -19.7,
+   "sharpe": -0.5,
+   "worst_fall": 52.0
+  },
+  "double": {
+   "total": -32.5,
+   "cagr": -23.2,
+   "sharpe": -0.64,
+   "worst_fall": 54.3
+  },
+  "before_costs": -22.7,
+  "p": 0.7352,
+  "mean_year_ci": [
+   -65.2,
+   38.3
+  ],
+  "turnover_x_year": 30.3,
+  "invested": 0.4,
+  "beats_placebo": 44.4,
+  "years": {
+   "2025": -15.7,
+   "2026": -14.3
+  }
+ },
+ "T2 trend, volatility sized": {
+  "base": {
+   "total": -24.2,
+   "cagr": -17.0,
+   "sharpe": -0.79,
+   "worst_fall": 34.7
+  },
+  "double": {
+   "total": -32.0,
+   "cagr": -22.8,
+   "sharpe": -1.14,
+   "worst_fall": 40.9
+  },
+  "before_costs": -15.6,
+  "p": 0.8056,
+  "mean_year_ci": [
+   -54.7,
+   21.7
+  ],
+  "turnover_x_year": 48.4,
+  "invested": 0.35,
+  "beats_placebo": 39.0,
+  "years": {
+   "2025": -3.7,
+   "2026": -21.3
+  }
+ },
+ "R1 T2 plus regime gate": {
+  "base": {
+   "total": 3.8,
+   "cagr": 2.5,
+   "sharpe": 0.27,
+   "worst_fall": 15.5
+  },
+  "double": {
+   "total": 0.3,
+   "cagr": 0.2,
+   "sharpe": 0.07,
+   "worst_fall": 17.4
+  },
+  "before_costs": 7.4,
+  "p": 0.4032,
+  "mean_year_ci": [
+   -16.6,
+   24.5
+  ],
+  "turnover_x_year": 15.4,
+  "invested": 0.11,
+  "beats_placebo": 82.2,
+  "years": {
+   "2025": -2.9,
+   "2026": 6.9
+  }
+ },
+ "D1 daily breakout": {
+  "base": {
+   "total": -4.8,
+   "cagr": -3.2,
+   "sharpe": -0.05,
+   "worst_fall": 26.0
+  },
+  "double": {
+   "total": -13.2,
+   "cagr": -9.1,
+   "sharpe": -0.34,
+   "worst_fall": 30.7
+  },
+  "before_costs": 4.5,
+  "p": 0.5206,
+  "mean_year_ci": [
+   -36.5,
+   36.8
+  ],
+  "turnover_x_year": 41.6,
+  "invested": 0.32,
+  "beats_placebo": 89.6,
+  "years": {
+   "2025": -0.7,
+   "2026": -4.1
+  }
+ },
+ "M1 relative strength": {
+  "base": {
+   "total": -27.5,
+   "cagr": -19.5,
+   "sharpe": -0.18,
+   "worst_fall": 50.5
+  },
+  "double": {
+   "total": -30.9,
+   "cagr": -22.0,
+   "sharpe": -0.25,
+   "worst_fall": 51.9
+  },
+  "before_costs": -23.9,
+  "p": 0.6176,
+  "mean_year_ci": [
+   -69.9,
+   53.8
+  ],
+  "turnover_x_year": 21.1,
+  "invested": 0.27,
+  "beats_placebo": 57.4,
+  "years": {
+   "2025": -11.3,
+   "2026": -18.3
+  }
+ },
+ "L1 machine learning ranking": {
+  "base": {
+   "total": 26.1,
+   "cagr": 16.9,
+   "sharpe": 0.77,
+   "worst_fall": 27.9
+  },
+  "double": {
+   "total": 21.7,
+   "cagr": 14.2,
+   "sharpe": 0.67,
+   "worst_fall": 29.3
+  },
+  "before_costs": 30.7,
+  "p": 0.2142,
+  "mean_year_ci": [
+   -24.4,
+   66.8
+  ],
+  "turnover_x_year": 15.9,
+  "invested": 0.27,
+  "beats_placebo": 100.0,
+  "years": {
+   "2025": 12.8,
+   "2026": 11.8
+  }
+ },
+ "S1 long best, short worst": {
+  "base": {
+   "total": -26.0,
+   "cagr": -18.4,
+   "sharpe": -0.49,
+   "worst_fall": 43.4
+  },
+  "double": {
+   "total": -36.7,
+   "cagr": -26.5,
+   "sharpe": -0.83,
+   "worst_fall": 49.0
+  },
+  "before_costs": -13.5,
+  "p": 0.777,
+  "mean_year_ci": [
+   -55.3,
+   23.4
+  ],
+  "turnover_x_year": 69.7,
+  "invested": 1.0,
+  "beats_placebo": 51.0,
+  "years": {
+   "2025": 6.9,
+   "2026": -30.8
+  }
+ },
+ "Holding Bitcoin": {
+  "base": {
+   "total": -54.1,
+   "cagr": -40.8,
+   "sharpe": -0.92,
+   "worst_fall": 65.4
+  }
+ },
+ "Equal share of the 30 coins, monthly": {
+  "base": {
+   "total": -67.3,
+   "cagr": -52.9,
+   "sharpe": -0.77,
+   "worst_fall": 79.0
+  }
+ },
+ "info": {
+  "ml_rank_corr": 0.1556,
+  "coins": 292,
+  "universe": 30.0,
+  "period": [
+   "2025-07-01",
+   "2026-12-24"
+  ],
+  "gate_on": 0.28
+ }
+}
