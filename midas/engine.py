@@ -76,6 +76,10 @@ class Engine:
             p = s.pf[st.pid] = Portfolio(st.pid, st.name, cfg.start_cash)
             d = db.get("pf:" + st.pid)
             if d: p.restore(d)
+        s.paused = frozenset(x.strip() for x in cfg.paused.split(",") if x.strip())
+        was = db.get("paused") or []
+        if (was[-1][1] if was else "") != cfg.paused: db.set("paused", was + [[time.time() * 1000, cfg.paused]])     # dated, so results before and after are never mixed up
+        for k in s.paused & set(s.pf): s.pf[k].paused = True
         s.risk = None
         if cfg.v3:
             from .v3.shared import attach
@@ -250,12 +254,14 @@ class Engine:
         notional = s.skeptic.size(pf, p)
         ticket, vetoes = s.skeptic.review(p, pf, st, m, notional, now, s.news, s.sentiment)
         decision, why = s.chief.decide(p, votes, vetoes)
+        passed = decision == "BUY"
+        if passed and st.pid in s.paused: vetoes = [("STRATEGY_PAUSED", "new trades in this account are suspended")]; decision, why = s.chief.decide(p, votes, vetoes)
         if decision == "BUY":
             s.broker.buy(pf, p, notional, ticket, now)
             pf.entries.append(now)
             s.counts["approved"] += 1
         if s.risk and pf.id in ALL and pf.id != "Z":
-            s.shared.offer(st, p, m, votes, now, decision == "BUY")
+            s.shared.offer(st, p, m, votes, now, passed)
             p.snapshot = s.shared.snapshot(m, pf, p, now)
         if s.oneshot: s.oneshot.offer(st, p, m, votes, now)          # last, so it cannot affect any other account
         s.lat["decide"].add((time.perf_counter() - t0) * 1000)

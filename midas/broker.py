@@ -31,6 +31,7 @@ class Portfolio:
         s.start = s.cash = s.peak = s.day_start = cash
         s.day = None
         s.pos = {}
+        s.paused = False            # set from the configuration at start, never restored from disk
         s.halt = None               # None | 'daily' | 'drawdown'
         s.max_dd = 0.0
         s.eq = cash
@@ -52,7 +53,7 @@ class Portfolio:
     def exposure(s): return sum(p.qty * p.entry for p in s.pos.values())
 
     def dump(s):
-        d = {k: v for k, v in s.__dict__.items() if k != "pos"}
+        d = {k: v for k, v in s.__dict__.items() if k not in ("pos", "paused")}
         d["pos"] = [p.dump() for p in s.pos.values()]
         return d
 
@@ -68,7 +69,7 @@ class Portfolio:
                     trades=n, wins=s.wins, losses=s.losses, win_rate=s.wins / n if n else None,
                     profit_factor=s.gross_win / s.gross_loss if s.gross_loss else None,
                     expectancy=s.net / n if n else None, avg_r=s.sum_r / s.n_r if s.n_r else None,
-                    max_dd=s.max_dd, open=len(s.pos), halt=s.halt)
+                    max_dd=s.max_dd, open=len(s.pos), halt=s.halt, paused=s.paused)
 
 
 class Broker:

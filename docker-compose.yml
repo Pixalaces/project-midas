@@ -3,7 +3,7 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
-    environment: ["MIDAS_V3=1", "MIDAS_V3_PAUSED=B,C,F", "MIDAS_ONE_SHOT=5000"]      # V3 beside the originals; the original database is copied and verified first
+    environment: ["MIDAS_V3=1", "MIDAS_V3_PAUSED=B,C,F", "MIDAS_PAUSED=B,C,F", "MIDAS_ONE_SHOT=5000"]      # V3 beside the originals; the original database is copied and verified first
     volumes: ["midas-data:/data"]
     stop_grace_period: 20s
     mem_limit: 700m

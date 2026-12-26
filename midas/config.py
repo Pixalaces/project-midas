@@ -47,6 +47,7 @@ class Config:
     intel: int = 1                  # 0 switches off news/sentiment polling (used by tests)
     v3: int = 0                     # 1 = MIDAS V3 risk fixes and shared account. 0 = the original system, unchanged
     v3_paused: str = ""             # strategies the shared account no longer takes NEW trades from, e.g. "B,C,F". Open trades finish normally
+    paused: str = ""                # strategies whose OWN accounts take no new trades, e.g. "B,C,F". Open trades finish normally, ideas are still followed on paper as rejected ideas
     one_shot: float = 0.0           # size in USDT of ONE paper trade on the next mean reversion idea, on its own account. 0 = off
     stop_slip_bps: float = 10.0     # V3 only: allowance for a stop filling worse than its price
     # --- optional AI layer (research only, never on the fast path)
