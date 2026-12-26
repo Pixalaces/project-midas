@@ -77,6 +77,8 @@ class App:
                 if s.cfg.intel:
                     from .v3.futures import Desk
                     e.futures = Desk(e, http, f.get); jobs.append(e.futures.loop(f.now))
+                    from .v3.gated import Gated
+                    e.gated = Gated(e, f.get); jobs.append(e.gated.loop(f.now))
             tasks = [asyncio.create_task(s.guard(j)) for j in jobs]
             await s.exit.wait()
             for t in tasks: t.cancel()

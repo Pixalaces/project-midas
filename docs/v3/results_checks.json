@@ -1,0 +1,297 @@
+{
+ "R1 as registered": {
+  "dev": {
+   "total": 226.9,
+   "cagr": 24.0,
+   "sharpe": 1.54,
+   "worst_fall": 11.8
+  },
+  "final": {
+   "total": 3.8,
+   "cagr": 2.5,
+   "sharpe": 0.27,
+   "worst_fall": 15.5
+  }
+ },
+ "one day late": {
+  "dev": {
+   "total": 194.2,
+   "cagr": 21.7,
+   "sharpe": 1.37,
+   "worst_fall": 17.0
+  },
+  "final": {
+   "total": 0.6,
+   "cagr": 0.4,
+   "sharpe": 0.1,
+   "worst_fall": 14.6
+  }
+ },
+ "triple cost": {
+  "dev": {
+   "total": 165.2,
+   "cagr": 19.4,
+   "sharpe": 1.28,
+   "worst_fall": 15.4
+  },
+  "final": {
+   "total": -3.1,
+   "cagr": -2.1,
+   "sharpe": -0.12,
+   "worst_fall": 19.3
+  }
+ },
+ "BTC gate only": {
+  "dev": {
+   "total": 202.3,
+   "cagr": 22.3,
+   "sharpe": 1.26,
+   "worst_fall": 21.3
+  },
+  "final": {
+   "total": 11.9,
+   "cagr": 7.9,
+   "sharpe": 0.6,
+   "worst_fall": 14.8
+  }
+ },
+ "breadth gate only": {
+  "dev": {
+   "total": 211.6,
+   "cagr": 22.9,
+   "sharpe": 1.41,
+   "worst_fall": 14.4
+  },
+  "final": {
+   "total": -2.8,
+   "cagr": -1.9,
+   "sharpe": -0.09,
+   "worst_fall": 20.9
+  }
+ },
+ "equal size, same gate": {
+  "dev": {
+   "total": 1921.2,
+   "cagr": 72.7,
+   "sharpe": 1.47,
+   "worst_fall": 33.1
+  },
+  "final": {
+   "total": -5.4,
+   "cagr": -3.7,
+   "sharpe": 0.01,
+   "worst_fall": 38.0
+  }
+ },
+ "gate only, no trend score": {
+  "dev": {
+   "total": 204.6,
+   "cagr": 22.4,
+   "sharpe": 1.48,
+   "worst_fall": 12.0
+  },
+  "final": {
+   "total": 2.2,
+   "cagr": 1.5,
+   "sharpe": 0.18,
+   "worst_fall": 16.8
+  }
+ },
+ "gate average 50": {
+  "dev": {
+   "total": 205.3,
+   "cagr": 22.5,
+   "sharpe": 1.45,
+   "worst_fall": 15.3
+  },
+  "final": {
+   "total": 0.9,
+   "cagr": 0.6,
+   "sharpe": 0.11,
+   "worst_fall": 17.8
+  }
+ },
+ "gate average 75": {
+  "dev": {
+   "total": 195.4,
+   "cagr": 21.8,
+   "sharpe": 1.4,
+   "worst_fall": 17.1
+  },
+  "final": {
+   "total": 1.4,
+   "cagr": 0.9,
+   "sharpe": 0.14,
+   "worst_fall": 17.5
+  }
+ },
+ "gate average 150": {
+  "dev": {
+   "total": 202.0,
+   "cagr": 22.3,
+   "sharpe": 1.47,
+   "worst_fall": 14.3
+  },
+  "final": {
+   "total": 7.4,
+   "cagr": 4.9,
+   "sharpe": 0.47,
+   "worst_fall": 12.5
+  }
+ },
+ "gate average 200": {
+  "dev": {
+   "total": 155.6,
+   "cagr": 18.6,
+   "sharpe": 1.25,
+   "worst_fall": 16.0
+  },
+  "final": {
+   "total": 8.1,
+   "cagr": 5.4,
+   "sharpe": 0.52,
+   "worst_fall": 12.0
+  }
+ },
+ "top 10 coins": {
+  "dev": {
+   "total": 148.0,
+   "cagr": 18.0,
+   "sharpe": 1.21,
+   "worst_fall": 22.7
+  },
+  "final": {
+   "total": 17.1,
+   "cagr": 11.2,
+   "sharpe": 0.93,
+   "worst_fall": 11.1
+  }
+ },
+ "top 20 coins": {
+  "dev": {
+   "total": 190.4,
+   "cagr": 21.4,
+   "sharpe": 1.39,
+   "worst_fall": 13.7
+  },
+  "final": {
+   "total": 15.6,
+   "cagr": 10.3,
+   "sharpe": 0.86,
+   "worst_fall": 12.5
+  }
+ },
+ "top 50 coins": {
+  "dev": {
+   "total": 242.8,
+   "cagr": 25.1,
+   "sharpe": 1.6,
+   "worst_fall": 13.5
+  },
+  "final": {
+   "total": 1.2,
+   "cagr": 0.8,
+   "sharpe": 0.13,
+   "worst_fall": 14.7
+  }
+ },
+ "only BTC and ETH, same gate (no dead-coin bias)": {
+  "dev": {
+   "total": 193.9,
+   "cagr": 21.7,
+   "sharpe": 1.45,
+   "worst_fall": 11.2
+  },
+  "final": {
+   "total": -3.0,
+   "cagr": -2.0,
+   "sharpe": -0.16,
+   "worst_fall": 19.1
+  }
+ },
+ "whole period": {
+  "total": 239.3,
+  "cagr": 19.1,
+  "sharpe": 1.31,
+  "worst_fall": 15.9,
+  "p": 0.0018,
+  "ci": [
+   6.1,
+   31.9
+  ]
+ },
+ "final_days_invested": [
+  152,
+  542
+ ],
+ "final_months": {
+  "2025-07": 4.2,
+  "2025-08": -3.4,
+  "2025-09": -1.6,
+  "2025-10": -1.9,
+  "2025-11": 0.0,
+  "2025-12": 0.0,
+  "2026-01": 0.0,
+  "2026-02": 0.0,
+  "2026-03": 0.0,
+  "2026-04": -2.6,
+  "2026-05": -1.4,
+  "2026-06": 0.0,
+  "2026-07": 0.0,
+  "2026-08": 7.3,
+  "2026-09": 10.2,
+  "2026-10": -5.9,
+  "2026-11": 0.0,
+  "2026-12": 0.0
+ },
+ "years_to_prove": {
+  "0.27": 52.7,
+  "0.5": 15.4,
+  "1.0": 3.8,
+  "1.54": 1.6
+ },
+ "live Z": {
+  "windows": 690,
+  "typical": -0.26,
+  "middle95": [
+   -0.53,
+   0.04
+  ],
+  "live": -0.16,
+  "share_worse": 0.76,
+  "share_positive": 0.042
+ },
+ "live C": {
+  "windows": 259,
+  "typical": -0.18,
+  "middle95": [
+   -0.47,
+   0.12
+  ],
+  "live": -0.31,
+  "share_worse": 0.22,
+  "share_positive": 0.147
+ },
+ "live B": {
+  "windows": 406,
+  "typical": -0.22,
+  "middle95": [
+   -0.53,
+   0.13
+  ],
+  "live": -0.38,
+  "share_worse": 0.17,
+  "share_positive": 0.116
+ },
+ "live F": {
+  "windows": 610,
+  "typical": -0.27,
+  "middle95": [
+   -0.52,
+   0.04
+  ],
+  "live": -0.31,
+  "share_worse": 0.41,
+  "share_positive": 0.046
+ }
+}

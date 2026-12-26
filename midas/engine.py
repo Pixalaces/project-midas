@@ -361,5 +361,7 @@ class Engine:
         for b in s.bench:
             for y, (e, t) in b.pos.items():
                 l = s.markets[y].last if y in s.markets and s.markets[y].last else e
-                out.append(dict(portfolio=b.id, name=b.name, symbol=y, qty=b.qty if hasattr(b, "halt") else 500 / e, entry=e, price=l, stop=None, target=None, since=t, net=(b.qty if hasattr(b, "halt") else 500 / e) * (l - e), closing=None))
+                k = b.held[y]["qty"] if hasattr(b, "held") else b.qty if hasattr(b, "halt") else 500 / e
+                if hasattr(b, "held"): l = b.held[y]["last"]
+                out.append(dict(portfolio=b.id, name=b.name, symbol=y, qty=k, entry=e, price=l, stop=None, target=None, since=t, net=k * (l - e), closing=None))
         return out

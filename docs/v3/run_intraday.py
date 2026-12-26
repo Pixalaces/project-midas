@@ -3,6 +3,8 @@ import sys, json, glob; sys.path.insert(0, "/home/claude/project-midas")
 import numpy as np, pandas as pd
 from midas.v3 import ml as M, signal4h as S; from midas.v3.research import account, COOL; COOL["F"] = 1800
 o = pd.concat([pd.read_parquet(f) for f in sorted(glob.glob("/home/claude/data/opp/*.parquet"))]).reset_index(drop=True); T = lambda s: pd.Timestamp(s, tz="UTC").timestamp(); rng = np.random.default_rng(0); R = {}
+from lightgbm import LGBMClassifier
+LGB = lambda: LGBMClassifier(n_estimators=250, num_leaves=15, learning_rate=.03, subsample=.7, subsample_freq=1, colsample_bytree=.6, min_child_samples=150, n_jobs=2, random_state=0, verbose=-1)        # same settings as ml.py
 def bs(x, w, n=4000): g = pd.DataFrame(dict(x=x, w=w)).dropna().groupby("w").x.agg(["sum", "size"]).to_numpy(); i = rng.integers(0, len(g), (n, len(g))); m = g[i, 0].sum(1) / g[i, 1].sum(1); return [round(float(v) * 1e4, 1) for v in np.percentile(m, [2.5, 97.5])], round(float((m <= 0).mean()), 4)
 bp = lambda v: round(float(v) * 1e4, 1)
 # H1
@@ -25,7 +27,7 @@ X = d[M.FEAT].astype(float);
 for s in "BCDGF": X["is_" + s] = (d.sid == s).astype(float)
 y = (d.g0 > M.COST).astype(int).to_numpy(); g = d.g0.to_numpy(); ev = np.full(len(d), np.nan); pr = ev.copy(); from sklearn.metrics import roc_auc_score
 for yr in range(2022, 2027):
-    a, b = T(f"{yr}-01-01"), T(f"{yr + 1}-01-01"); tr = np.flatnonzero(d.x0.to_numpy() < a - M.EMBARGO); te = np.flatnonzero((d.t >= a) & (d.t < b)); m = M.models()["LightGBM"]; m.fit(X.iloc[tr], y[tr]); pr[te] = m.predict_proba(X.iloc[te])[:, 1]
+    a, b = T(f"{yr}-01-01"), T(f"{yr + 1}-01-01"); tr = np.flatnonzero(d.x0.to_numpy() < a - M.EMBARGO); te = np.flatnonzero((d.t >= a) & (d.t < b)); m = LGB(); m.fit(X.iloc[tr], y[tr]); pr[te] = m.predict_proba(X.iloc[te])[:, 1]
     for s in "BCDGF": i = tr[d.sid.to_numpy()[tr] == s]; j = te[d.sid.to_numpy()[te] == s]; W, L = g[i][y[i] == 1].mean(), -g[i][y[i] == 0].mean(); ev[j] = pr[j] * W - (1 - pr[j]) * L - M.COST
 d["ev"] = ev; d["y"] = y; d["pr"] = pr
 for nm, a, b in (("dev", T("2022-01-01"), T("2025-07-01")), ("final", T("2025-07-01"), T("2027-01-01"))):

@@ -24,3 +24,7 @@ The slow trend rule, the transformer and the reinforcement-learning test were re
 ## 4-hour signal (added 24 December 2026)
 
 `signal4h.py` and `futures.py` run the frozen model on live Binance bars and trade two paper futures accounts at Hyperliquid's public prices, base taker fees and real funding. `MP` uses 25% per trade with the desk's normal limits (3% day, 10% drawdown). `MQ` uses 100% per trade, never more, with wider limits of its own (5% day, 25% drawdown). Existing accounts and limits are unchanged. At this cost level the historical edge was positive but not statistically proven.
+
+## Suspension and gated trend rule (added 26 December 2026)
+
+`MIDAS_PAUSED=B,C,F` stops new trades in the original momentum, breakout and consensus accounts. Their records stay and their ideas are still followed on paper. A test proves the random control and every other account trade identically with it on or off. `gated.py` is candidate R1 of `PLAN_2026-12-26.md` on its own paper account (`MR`). The share-token list in `agents.py` was missing 21 newer tokens, so the shared account could have bought them; fixed.
